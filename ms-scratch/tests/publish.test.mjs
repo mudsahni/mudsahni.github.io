@@ -117,3 +117,14 @@ test('A missing page uses site-root links even when opened at a deeply nested UR
     assert(!missing.includes('{{'));
   }
 });
+
+test('Pages certificate provisioning cannot change canonical links or RSS identifiers', (t) => {
+  const { folder, out, read, write } = fixture(t);
+  write('Time.md', '---\ndate: 2026-01-01\n---\nAn idea.');
+  for (const origin of [undefined, 'http://muditsahni.com', 'https://muditsahni.com/']) {
+    build({ folder, out, origin });
+    const url = 'https://muditsahni.com/notes/time/';
+    assert(read('notes/time/index.html').includes('rel="canonical" href="' + url + '"'));
+    assert(read('feed.xml').includes('<link>' + url + '</link><guid>' + url + '</guid>'));
+  }
+});

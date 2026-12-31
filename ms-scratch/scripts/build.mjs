@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const web = join(root, 'web');
 const template = readFileSync(join(web, 'layout.html'), 'utf8');
 const mode = readFileSync(join(web, 'mode.js'), 'utf8');
+const blog = new URL('https://muditsahni.com/');
 const empty = '<p class="empty">No notes yet.</p>';
 const current = ' aria-current="page"';
 const time = (doc) => '<time datetime="' + doc.day + '">' + doc.published + '</time>';
@@ -14,11 +15,13 @@ const time = (doc) => '<time datetime="' + doc.day + '">' + doc.published + '</t
 export function build({
   folder = join(root, 'ms scratch'),
   out = join(root, 'dist'),
-  origin = 'https://mudsahni.github.io/',
+  origin = blog,
 } = {}) {
   const baseURL = new URL(origin);
   baseURL.pathname = baseURL.pathname.replace(/\/+$/, '') + '/';
   if (!['http:', 'https:'].includes(baseURL.protocol)) throw Error('Expected a site URL.');
+  // Pages can report HTTP while it provisions the certificate. Keep RSS GUIDs stable.
+  if (baseURL.hostname === blog.hostname) baseURL.protocol = blog.protocol;
   const vault = readVault(folder);
   const { notes, about } = vault;
   const article = (doc, base, solo = false) =>
