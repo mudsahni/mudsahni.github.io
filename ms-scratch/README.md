@@ -2,7 +2,13 @@
 
 The [writing branch](https://github.com/mudsahni/mudsahni.github.io/tree/ms-scratch) holds the public Obsidian vault. The site at [muditsahni.com](https://muditsahni.com/) uses the Sand and Graphite reading modes. The header links to the latest notes, an index and About. The footer links to [RSS](https://muditsahni.com/feed.xml).
 
-This folder contains the publisher. GitHub Pages allows deployment from the `gh-pages` branch. Changes here or a successful **Sync ms scratch** run on the writing branch trigger **Publish ms scratch** on this branch. The job reads the vault as data. Only this folder supplies executable build code. Only the built `dist/` directory is deployed.
+This folder contains the publisher. GitHub Pages allows deployment from the `gh-pages` branch. Changes here or a successful **Sync ms scratch** run on the writing branch trigger **Publish ms scratch** on this branch. The job checks out only `ms scratch/Publish/` and `ms scratch/About.md` from the writing branch, and treats both as data. Only the built `dist/` directory is deployed.
+
+## Markdown
+
+Headings, links, images, lists, tables, quotes, emphasis, strikethrough, footnotes, highlights, read-only checklists, Obsidian callouts and note links are supported. Fenced code with a common language name gets syntax highlighting. Inline and display math use native MathML. The renderer prepares these at build time, so article pages have no extra client-side dependencies.
+
+Place pictures alongside the published note, or in a subfolder under Publish. A link to a file outside Publish cannot make that file public. Remove any private text from an article's source before moving it to Publish. GitHub keeps the history of files you sync.
 
 ## Local build
 

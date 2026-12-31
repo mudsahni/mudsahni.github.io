@@ -3,12 +3,64 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
+import { katex } from '@mdit/plugin-katex';
+import { mark } from '@mdit/plugin-mark';
+import { tasklist } from '@mdit/plugin-tasklist';
+import hljs from 'highlight.js/lib/common';
 import { parse } from 'yaml';
 
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false }).use(footnote);
+const md = new MarkdownIt({
+  html: false,
+  linkify: true,
+  highlight(code, language) {
+    // Unknown languages and plain fences use MarkdownIt's standard escaped output.
+    if (!language || !hljs.getLanguage(language)) return '';
+    return hljs.highlight(code, { language, ignoreIllegals: true }).value;
+  },
+})
+  .use(footnote)
+  .use(mark)
+  .use(tasklist, { disabled: true })
+  .use(katex, { output: 'mathml', trust: false, maxSize: 16, maxExpand: 500, throwOnError: false });
 export const escape = (value) => md.utils.escapeHtml(String(value));
 const relativeName = (name) => name.replace(/^Publish\//, '');
 const image = /\.(png|jpe?g|gif|webp|avif)$/i;
+
+md.renderer.rules.footnote_anchor = (tokens, i, options, env, renderer) => {
+  const name = renderer.rules.footnote_anchor_name(tokens, i, options, env, renderer);
+  const again = tokens[i].meta.subId;
+  const id = name + (again ? ':' + again : '');
+  return ` <a href="#fnref${escape(id)}" class="footnote-backref" aria-label="Back to the text">Back</a>`;
+};
+
+// Obsidian callouts are ordinary blockquotes with a [!type] first line.
+// Convert only parsed quotes so code samples and literal examples stay intact.
+md.core.ruler.before('inline', 'callouts', (state) => {
+  const { tokens } = state;
+  for (let i = tokens.length - 3; i >= 0; i--) {
+    const open = tokens[i];
+    if (open.type !== 'blockquote_open' || tokens[i + 1].type !== 'paragraph_open') continue;
+    const first = tokens[i + 2];
+    const marker = first.content.match(/^\[!([a-z][\w-]*)\]([+-]?)[ \t]*([^\n]*)(?:\n|$)/i);
+    if (!marker) continue;
+    const close = tokens.find(
+      (t, j) => j > i && t.type === 'blockquote_close' && t.level === open.level,
+    );
+    if (!close) continue;
+    const [, type, fold, label] = marker;
+    open.tag = close.tag = fold ? 'details' : 'div';
+    open.attrSet('class', 'callout');
+    if (fold === '+') open.attrSet('open', '');
+    const title = new state.Token('callout_title', fold ? 'summary' : 'p', 0);
+    title.content = label.trim() || type[0].toUpperCase() + type.slice(1).toLowerCase();
+    first.content = first.content.slice(marker[0].length);
+    tokens.splice(i + 1, first.content ? 0 : 3, title);
+  }
+});
+md.renderer.rules.callout_title = (tokens, i) => {
+  const { tag, content } = tokens[i];
+  return `<${tag} class="callout-title">${escape(content)}</${tag}>\n`;
+};
 
 // The vault templates use standalone Obsidian comments as writing prompts.
 // A block rule leaves literal examples inside code fences alone.
@@ -148,7 +200,9 @@ function readNote(folder, name) {
 
 export function readVault(folder) {
   const paths = files(folder);
-  const markdown = paths.filter((name) => /\.md$/i.test(name)).map((name) => readNote(folder, name));
+  const markdown = paths
+    .filter((name) => /\.md$/i.test(name))
+    .map((name) => readNote(folder, name));
   const about = markdown.find((doc) => doc.name === 'About.md');
   const notes = markdown.filter((note) => note !== about && note.body);
   notes.sort((a, b) => b.date - a.date || a.name.localeCompare(b.name));
@@ -272,11 +326,15 @@ md.core.ruler.after('inline', 'note-links', (state) => {
   }
 });
 export function render(doc, vault, base) {
-  return md.render(doc.body, {
+  const html = md.render(doc.body, {
     doc,
     links: vault.links,
     documentIds: vault.documentIds,
     base,
     docId: doc.id,
   });
+  // Feed readers need an absolute destination for the note and return links.
+  if (!/^https?:/.test(base)) return html;
+  const url = escape(new URL(doc.route, base).href);
+  return html.replaceAll('href="#fn', () => 'href="' + url + '#fn');
 }

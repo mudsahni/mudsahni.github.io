@@ -1,7 +1,15 @@
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { renameSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import {
+  renameSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { build } from '../scripts/build.mjs';
@@ -112,7 +120,10 @@ test('A missing page uses site-root links even when opened at a deeply nested UR
     const missing = read('404.html');
     assert.match(missing, /404 · Page not found/);
     assert.match(missing, /<h1>404<\/h1>\s*<p>Page not found<\/p>/);
-    assert.doesNotMatch(missing, /<(header|nav|footer|button|svg)\b|This thought got away|ms scratch/);
+    assert.doesNotMatch(
+      missing,
+      /<(header|nav|footer|button|svg)\b|This thought got away|ms scratch/,
+    );
     assert.equal(missing.match(/<a /g).length, 1);
     assert.match(missing, /name="robots" content="noindex"/);
     assert(missing.includes('href="' + path + '">Back to notes</a>'));
@@ -150,7 +161,10 @@ test('Templates stay local and an unfilled copy stays out of the site and RSS', 
   assert.equal(publish(), 1);
   for (const path of ['index.html', 'notes/a-book/index.html', 'feed.xml']) {
     assert.match(read(path), /Something I underlined/);
-    assert.doesNotMatch(read(path), /prompt|%%|This example|>Notes<\/h3>|<li><\/li>|<pre><code><\/code>/);
+    assert.doesNotMatch(
+      read(path),
+      /prompt|%%|This example|>Notes<\/h3>|<li><\/li>|<pre><code><\/code>/,
+    );
   }
   write('A book.md', '%% Prompt %%\n\n```text\n%% Literal code %%\n```');
   assert.equal(publish(), 1);
@@ -159,7 +173,10 @@ test('Templates stay local and an unfilled copy stays out of the site and RSS', 
 
 test('Only filled sections of a template are shown, including their parent headings', (t) => {
   const { write, read, publish } = fixture(t);
-  write('Cake.md', '%% Prompt %%\n\n## Ingredients\n\n- \n\n## Method\n\n### Mix\n\n1. Stir.\n\n## Next time\n\n%% Prompt %%');
+  write(
+    'Cake.md',
+    '%% Prompt %%\n\n## Ingredients\n\n- \n\n## Method\n\n### Mix\n\n1. Stir.\n\n## Next time\n\n%% Prompt %%',
+  );
   assert.equal(publish(), 1);
   const page = read('notes/cake/index.html');
   assert.match(page, />Method<\/h3>/);
@@ -194,4 +211,107 @@ test('Only Publish and root About can reach the site. Moving a note back removes
   assert.equal(publish(), 1);
   assert(!existsSync(join(out, 'notes/idea')));
   assert.doesNotMatch(read('feed.xml'), /A public line/);
+});
+
+test('Reading and writing tools render safely in posts, the homepage and RSS', (t) => {
+  const { write, read, publish } = fixture(t);
+  write(
+    'Notebook.md',
+    [
+      '## An experiment',
+      '',
+      '**Words** and *rhythm*, ~~old~~ and ==new==, `==literal==`.[^1]',
+      '',
+      '- [x] Weighed',
+      '- [ ] Baked',
+      '',
+      '| Time | Oven |',
+      '| --- | ---: |',
+      '| 9:30 | 175 |',
+      '',
+      '> [!note] A detail',
+      '> Read [[About|the author]].',
+      '',
+      '> [!tip]- Test <script>',
+      '> Try a **second** time.',
+      '',
+      '> [!question]+',
+      '>',
+      '> Why?',
+      '',
+      '```python',
+      'def f(x):',
+      '    return x + 1',
+      '```',
+      '',
+      '```unknown-lang',
+      '<script>literal</script>',
+      '```',
+      '',
+      'Distance is $d=ct$.',
+      '',
+      '$$',
+      '\\frac{1}{2}',
+      '$$',
+      '',
+      '[^1]: An aside.',
+    ].join('\n'),
+  );
+  assert.equal(publish(), 1);
+  for (const path of ['index.html', 'notes/notebook/index.html']) {
+    const html = read(path);
+    for (const tag of [
+      '<strong>Words</strong>',
+      '<em>rhythm</em>',
+      '<s>old</s>',
+      '<mark>new</mark>',
+      '<code>==literal==</code>',
+      '<table>',
+      'checked="checked"',
+      '<details class="callout">',
+      'Test &lt;script&gt;',
+      '<strong>second</strong>',
+      '<details class="callout" open="">',
+      'class="hljs-keyword"',
+      '&lt;script&gt;literal',
+      '<math xmlns=',
+      'display="block"',
+      '<mfrac>',
+      'id="fn-notebook-1"',
+    ]) {
+      assert(html.includes(tag), tag);
+    }
+    assert.equal(html.match(/disabled="disabled"/g).length, 2);
+    assert.doesNotMatch(html, /<script>literal|<script src=|\[!note\]/);
+  }
+  const feed = read('feed.xml');
+  assert.match(feed, /&lt;mark&gt;new/);
+  assert.match(feed, /https:\/\/example.org\/about\//);
+  assert.match(feed, /&lt;math xmlns=/);
+  assert(feed.includes('https://example.org/notes/notebook/#fn-notebook-1'));
+  assert(feed.includes('https://example.org/notes/notebook/#fnref-notebook-1'));
+});
+
+test('Code fences preserve prompt and Obsidian notation. Currency stays ordinary text.', (t) => {
+  const { write, read, publish } = fixture(t);
+  write(
+    'Literal.md',
+    [
+      'Tea was $3 and lunch was $12.',
+      '',
+      '```text',
+      '%% Only an example %%',
+      '[[About]]',
+      '> [!note] A line',
+      '$x^2$',
+      '==not highlighted==',
+      '```',
+    ].join('\n'),
+  );
+  assert.equal(publish(), 1);
+  const html = read('notes/literal/index.html');
+  assert.match(html, /Tea was \$3 and lunch was \$12\./);
+  assert.match(html, /%% Only an example %%/);
+  assert.match(html, /\[\[About\]\]/);
+  assert.doesNotMatch(html, /class="callout"|<mark>|<math /);
 });

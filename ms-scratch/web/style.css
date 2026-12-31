@@ -173,11 +173,64 @@ footer a:hover { color: var(--accent) }
 .prose :is(ul, ol) { padding-left: 1.4em }
 .prose li + li { margin-top: .22em }
 .prose :is(img,video) { display: block; max-width: 100%; height: auto; margin: .8em 0 }
-.prose pre, .prose table { display: block; max-width: 100%; overflow: auto; font-size: .92em }
-.prose blockquote { padding-left: 1em; border-left: 2px solid var(--dates); color: var(--muted) }
-.prose :is(th,td) { padding: .4em .8em; border-bottom: 1px solid var(--rule) }
+.prose mark { color: var(--ink); background: color-mix(in srgb, #e5aa31 28%, var(--paper)) }
+.prose pre, .prose table, .prose .katex-block { display: block; max-width: 100%; overflow-x: auto }
+.prose pre, .prose :not(pre) > code {
+  background: color-mix(in srgb, var(--rule) 39%, var(--paper));
+  border-radius: 4px;
+}
+.prose :not(pre) > code { padding: .12em .3em }
+.prose pre { padding: .85em 1em; tab-size: 2; line-height: 1.42 }
+.prose pre code { font-size: .82em; letter-spacing: -.02em }
+.prose :is(.hljs-keyword, .hljs-literal, .hljs-number, .hljs-built_in) { color: var(--accent) }
+.prose .hljs-string { color: color-mix(in srgb, var(--ink) 58%, #00886d) }
+.prose .hljs-comment { color: var(--muted); font-style: italic }
+.prose :is(blockquote, .callout) { padding-left: 1em; border-left: 2px solid var(--dates) }
+.prose blockquote { color: var(--muted) }
+.prose .callout-title { font-weight: 590; color: var(--dates) }
+.prose .callout > * { margin-block: 0 }
+.prose .callout > * + * { margin-top: .35em }
+.prose summary { cursor: pointer }
+.prose .task-list-item { list-style-type: none }
+.prose .task-list-item-checkbox {
+  appearance: none;
+  width: .88em;
+  height: .88em;
+  margin: 0 .52em 0 -1.4em;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  font: inherit;
+  vertical-align: -.08em;
+}
+.prose .task-list-item-checkbox:checked { background: var(--accent); border-color: var(--accent) }
+.prose .task-list-item-checkbox:checked::after {
+  content: "";
+  display: block;
+  width: .22em;
+  height: .43em;
+  margin: .045em auto;
+  border: solid var(--paper);
+  border-width: 0 .11em .11em 0;
+  transform: rotate(45deg);
+}
+@media (forced-colors: active) {
+  .prose .task-list-item-checkbox { appearance: auto }
+}
+.prose .katex-block { padding: .35em 0; font-size: 1.13em }
+.prose math { font-family: math, 'Latin Modern Math', 'Cambria Math', serif }
+.prose math[display="block"] { min-width: max-content }
+.prose table { font-size: .92em; border-collapse: collapse; text-align: left; overflow-wrap: normal }
+.prose th { font-weight: 590; color: var(--ink) }
+.prose :is(th,td) { padding: .4em .86em; border-bottom: 1px solid var(--rule) }
+.prose :is(th,td):first-child { padding-left: 0 }
+.prose :is(th,td):last-child { padding-right: 0 }
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: 1.75em 0 }
 .prose .footnotes { font-size: .86em }
+.prose .footnote-ref { font: 400 .7em/1 var(--mono) }
+.prose .footnote-ref a, .prose .footnote-backref { text-decoration: none }
+.prose .footnote-backref { font-size: .9em; margin-left: .3em }
+.prose .footnote-backref:hover, .prose .footnote-ref a:hover { text-decoration: underline }
+.prose :is([id], .footnote-item) { scroll-margin-top: 2em }
 #about .prose { padding-top: 2px }
 
 #index, #about { padding: 36px 0 41px; border-bottom: 1px solid var(--rule) }
