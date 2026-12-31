@@ -14,3 +14,5 @@ dist/
 !/ms scratch/**/*.[aA][vV][iI][fF]
 /ms scratch/**/.*
 /ms scratch/**/.*/**
+# Obsidian's reusable templates stay on the writer's computer.
+/ms scratch/[Tt][Ee][Mm][Pp][Ll][Aa][Tt][Ee][Ss]/
