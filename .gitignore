@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.local/
+.DS_Store
+# Only the writing and its images belong in the public repository.
+/vault/**
+!/vault/**/
+!/vault/**/*.md
+!/vault/**/*.png
+!/vault/**/*.jpg
+!/vault/**/*.jpeg
+!/vault/**/*.gif
+!/vault/**/*.webp
+!/vault/**/*.avif
+/vault/**/.*
+/vault/**/.*/**
