@@ -169,6 +169,8 @@ footer a:hover { color: var(--accent) }
 .prose h3 { font-weight: 570; font-size: 1.18em }
 .prose > p + p { margin-top: .68em }
 .prose a { text-decoration: underline; text-decoration-thickness: 1px }
+.prose .more { font: var(--nav); white-space: nowrap; text-decoration: none; margin-inline-start: .2em }
+.prose .more:hover { text-decoration: underline }
 .prose a:hover { color: var(--ink) }
 .prose :is(ul, ol) { padding-left: 1.4em }
 .prose li + li { margin-top: .22em }

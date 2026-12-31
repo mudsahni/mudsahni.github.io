@@ -80,12 +80,58 @@ test('Nested notes, aliases, pictures, code, unsafe HTML, links, RSS and dates',
   assert(home.indexOf('February 15, 2026') < home.indexOf('January 1, 2026'));
   assert.doesNotMatch(home, /<script>alert/);
   assert.match(home, /Fish &amp; chips/);
-  assert.match(home, /<code>\[\[One\]\]<\/code>/);
-  assert.match(home, /href=".\/notes\/two\/">Next/);
+  assert.doesNotMatch(home, /<img |<code>|>Next<\/a>/);
+  assert.match(read('notes/two/index.html'), /<code>\[\[One\]\]<\/code>/);
+  assert.match(read('notes/folder-one/index.html'), /href="\.\.\/\.\.\/notes\/two\/">Next/);
   assert.match(read('notes/two/index.html'), /src="..\/..\/media\/assets\/Photo%201.jpg"/);
   assert.match(read('notes/two/index.html'), /href="..\/..\/about\/"/);
   assert.match(read('feed.xml'), /https:\/\/example.org\/notes\/two\//);
   assert.match(read('feed.xml'), /https:\/\/example.org\/media\/assets\/Photo%201.jpg/);
+});
+
+test('An essay stops at its opening paragraph on the homepage only', (t) => {
+  const { write, read, publish } = fixture(t);
+  write('Essay.md', '# Rain & sun\n\nIs it *raining*?\n\nThe rest of the essay.\n\nThe last line.');
+  write('About.md', 'First paragraph.\n\nMore about me.');
+  publish();
+  const home = read('index.html');
+  assert.match(home, /Is it <em>raining<\/em>\?/);
+  assert.doesNotMatch(home, /rest of the essay|last line/);
+  assert.equal(home.split('href="./notes/essay/"').length - 1, 2);
+  assert.match(home, /aria-label="Read more of Rain &amp; sun">Read more/);
+  for (const path of ['notes/essay/index.html', 'feed.xml']) {
+    assert.match(read(path), /The rest of the essay\.[\s\S]*The last line\./);
+    assert.doesNotMatch(read(path), /Read more/);
+  }
+  assert.match(read('about/index.html'), /More about me/);
+  assert.doesNotMatch(read('index/index.html'), /raining|Read more/);
+});
+
+test('Long opening paragraphs stop on a whole word, even inside Markdown', (t) => {
+  const { write, read, publish } = fixture(t);
+  const prefix = 'A & B < C. ' + 'light '.repeat(30);
+  write('Long.md', prefix + '**unmistakably bright** in the sky.');
+  publish();
+  const home = read('index.html');
+  assert(home.includes('A &amp; B &lt; C. ' + 'light '.repeat(30).trim() + '…'));
+  assert.doesNotMatch(home, /unmist|bright|sky|\*\*/);
+  assert.match(read('notes/long/index.html'), /<strong>unmistakably bright<\/strong>/);
+  assert.match(read('feed.xml'), /in the sky/);
+});
+
+test('A complete short note needs no continuation, and media-only notes still have a link', (t) => {
+  const { write, read, publish } = fixture(t);
+  write('Small.md', 'A **tiny** idea.');
+  publish();
+  assert.match(read('index.html'), /A <strong>tiny<\/strong> idea\./);
+  assert.doesNotMatch(read('index.html'), /Read more|…/);
+  write('Photo.md', '![[Moon.png]]');
+  write('Moon.png', 'picture');
+  publish();
+  const home = read('index.html');
+  assert.match(home, /class="more" href="\.\/notes\/photo\/"/);
+  assert.doesNotMatch(home, /Moon\.png|<img/);
+  assert.match(read('notes/photo/index.html'), /<img src="\.\.\/\.\.\/media\/Moon.png"/);
 });
 
 test('A bad date cannot overwrite a good build', (t) => {
@@ -213,7 +259,7 @@ test('Only Publish and root About can reach the site. Moving a note back removes
   assert.doesNotMatch(read('feed.xml'), /A public line/);
 });
 
-test('Reading and writing tools render safely in posts, the homepage and RSS', (t) => {
+test('The preview keeps inline formatting while richer blocks and footnotes stay in the post and RSS', (t) => {
   const { write, read, publish } = fixture(t);
   write(
     'Notebook.md',
@@ -258,32 +304,34 @@ test('Reading and writing tools render safely in posts, the homepage and RSS', (
     ].join('\n'),
   );
   assert.equal(publish(), 1);
-  for (const path of ['index.html', 'notes/notebook/index.html']) {
-    const html = read(path);
-    for (const tag of [
-      '<strong>Words</strong>',
-      '<em>rhythm</em>',
-      '<s>old</s>',
-      '<mark>new</mark>',
-      '<code>==literal==</code>',
-      '<table>',
-      'checked="checked"',
-      '<details class="callout">',
-      'Test &lt;script&gt;',
-      '<strong>second</strong>',
-      '<details class="callout" open="">',
-      'class="hljs-keyword"',
-      '&lt;script&gt;literal',
-      '<math xmlns=',
-      'display="block"',
-      '<mfrac>',
-      'id="fn-notebook-1"',
-    ]) {
-      assert(html.includes(tag), tag);
-    }
-    assert.equal(html.match(/disabled="disabled"/g).length, 2);
-    assert.doesNotMatch(html, /<script>literal|<script src=|\[!note\]/);
+  const home = read('index.html');
+  assert.match(home, /<strong>Words<\/strong> and <em>rhythm<\/em>/);
+  assert.match(home, /<mark>new<\/mark>/);
+  assert.doesNotMatch(home, /<table>|<details|<math |footnote|#fn|An aside|<pre>/);
+  const html = read('notes/notebook/index.html');
+  for (const tag of [
+    '<strong>Words</strong>',
+    '<em>rhythm</em>',
+    '<s>old</s>',
+    '<mark>new</mark>',
+    '<code>==literal==</code>',
+    '<table>',
+    'checked="checked"',
+    '<details class="callout">',
+    'Test &lt;script&gt;',
+    '<strong>second</strong>',
+    '<details class="callout" open="">',
+    'class="hljs-keyword"',
+    '&lt;script&gt;literal',
+    '<math xmlns=',
+    'display="block"',
+    '<mfrac>',
+    'id="fn-notebook-1"',
+  ]) {
+    assert(html.includes(tag), tag);
   }
+  assert.equal(html.match(/disabled="disabled"/g).length, 2);
+  assert.doesNotMatch(html, /<script>literal|<script src=|\[!note\]/);
   const feed = read('feed.xml');
   assert.match(feed, /&lt;mark&gt;new/);
   assert.match(feed, /https:\/\/example.org\/about\//);

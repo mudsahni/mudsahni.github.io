@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { escape, readVault, render } from './notes.mjs';
+import { escape, preview, readVault, render } from './notes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const web = join(root, 'web');
@@ -35,6 +35,13 @@ export function build({
   if (baseURL.hostname === blog.hostname) baseURL.protocol = blog.protocol;
   const vault = readVault(folder);
   const { notes, about } = vault;
+  const excerpt = (doc, base) => {
+    const { html, more } = preview(doc, vault, base);
+    const link = more
+      ? `<a class="more" href="${base}${doc.route}" aria-label="Read more of ${escape(doc.title)}">Read more <span aria-hidden="true">→</span></a>`
+      : '';
+    return '<p>' + [html, link].filter(Boolean).join(' ') + '</p>';
+  };
   const article = (doc, base, solo = false) =>
     '<article><div>' +
     time(doc) +
@@ -42,7 +49,7 @@ export function build({
     (solo ? escape(doc.title) : '<a href="' + base + doc.route + '">' + escape(doc.title) + '</a>') +
     '</h2>' +
     '<div class="prose">' +
-    render(doc, vault, base) +
+    (solo ? render(doc, vault, base) : excerpt(doc, base)) +
     '</div></div></article>';
   const files = new Map();
   const page = (
@@ -74,7 +81,7 @@ export function build({
     '',
     'home',
     notes.length ? notes.map((doc) => article(doc, './')).join('\n') : empty,
-    !!notes.length,
+    notes.length > 1,
   );
   const items = notes.map(
     (doc) =>

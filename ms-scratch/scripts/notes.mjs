@@ -325,14 +325,53 @@ md.core.ruler.after('inline', 'note-links', (state) => {
     }
   }
 });
+
+function context(doc, vault, base) {
+  return { doc, links: vault.links, documentIds: vault.documentIds, base, docId: doc.id };
+}
+
+// Work with Markdown tokens so the homepage never needs the full essay's HTML.
+// Skip leading headings, images and code blocks. Footnotes belong to the article.
+export function preview(doc, vault, base) {
+  const env = context(doc, vault, base);
+  const tokens = md.parse(doc.body, env);
+  for (const [i, token] of tokens.entries()) {
+    if (token.type === 'footnote_block_open') break;
+    if (token.type !== 'inline' || tokens[i - 1]?.type !== 'paragraph_open') continue;
+    const inline = token.children.filter(
+      (part) => !['image', 'footnote_ref', 'html_inline'].includes(part.type) && !part.meta?.embed,
+    );
+    const text = inline
+      .map((part) => {
+        if (part.type === 'wiki') return part.meta.label;
+        if (part.type === 'softbreak' || part.type === 'hardbreak') return ' ';
+        return part.content;
+      })
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text) continue;
+
+    // Clip the readable text, never a tag, entity or Markdown delimiter.
+    const limit = 200;
+    const chars = Array.from(text);
+    if (chars.length > limit) {
+      const start = chars.slice(0, limit).join('');
+      const space = start.lastIndexOf(' ');
+      const excerpt = space > 0 ? start.slice(0, space) : chars.slice(0, limit - 1).join('');
+      return { html: escape(excerpt) + '…', more: true };
+    }
+    // A complete paragraph has three tokens: open, inline and close.
+    return {
+      html: md.renderer.renderInline(inline, md.options, env),
+      more: tokens.length > 3 || inline.length !== token.children.length,
+    };
+  }
+  return { html: '', more: true };
+}
+
 export function render(doc, vault, base) {
-  const html = md.render(doc.body, {
-    doc,
-    links: vault.links,
-    documentIds: vault.documentIds,
-    base,
-    docId: doc.id,
-  });
+  const html = md.render(doc.body, context(doc, vault, base));
   // Feed readers need an absolute destination for the note and return links.
   if (!/^https?:/.test(base)) return html;
   const url = escape(new URL(doc.route, base).href);

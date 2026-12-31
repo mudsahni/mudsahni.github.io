@@ -2,6 +2,8 @@
 
 The [writing branch](https://github.com/mudsahni/mudsahni.github.io/tree/ms-scratch) holds the public Obsidian vault. The site at [muditsahni.com](https://muditsahni.com/) uses the Sand and Graphite reading modes. The header links to the latest notes, an index and About. The footer links to [RSS](https://muditsahni.com/feed.xml).
 
+The homepage previews the first paragraph of each note, up to 200 characters. Longer notes get a Read more link. The article page and RSS feed keep the full text.
+
 This folder contains the publisher. GitHub Pages allows deployment from the `gh-pages` branch. Changes here or a successful **Sync ms scratch** run on the writing branch trigger **Publish ms scratch** on this branch. The job checks out only `ms scratch/Publish/` and `ms scratch/About.md` from the writing branch, and treats both as data. Only the built `dist/` directory is deployed.
 
 ## Markdown
