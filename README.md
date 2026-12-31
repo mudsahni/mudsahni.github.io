@@ -4,18 +4,20 @@ A small, text-first blog built from a dedicated Obsidian vault on the `ms-scratc
 
 ## Writing
 
-Open `ms scratch/` as a separate vault. Everything you sync to this repository is public, including previous versions. Keep personal notes in a different vault.
+Open `ms scratch/` as a separate desktop Obsidian vault. Only **Publish/** and the root **About.md** are intended for public content. Git tracks two empty hidden files so both folders appear on first pull.
 
-- Create a Markdown file outside the root `Templates` folder. The first heading, or the filename when there is no heading, becomes the article title. A blank file stays off the site.
-- Edit `About.md` at the vault root to update About. It stays out of the index and RSS.
-- Editing a note updates its page. Deleting it removes the current page on the next build. Renaming the file changes the URL unless a fixed slug is set.
-- Markdown, footnotes, Obsidian links such as `[[Book notes|what I read]]` and pasted pictures such as `![[photo.jpg]]` work. File and folder names starting with a dot are skipped.
+1. Write in **Drafts**. In **Settings → Files and links**, set the default location for new notes to **In the folder specified below** and choose **Drafts**. Templates, drafts, settings and unsorted root notes are ignored by Git.
+2. When ready, move the note into **Publish**. The filename or first heading becomes the title. To publish pictures too, move them into Publish with the note. A folder holding a note and its pictures can be moved in one step.
+3. Changes inside Publish sync automatically. Moving an article back to Drafts takes its page out of the next build. Earlier versions stay public in Git history. Move any published pictures back too if you want them removed from the live site.
+4. Edit the root **About.md** to change About. It stays out of the article index and RSS.
+
+Keep confidential writing in a separate vault. Never force-add ignored files. The GitHub repository is public and every synced revision stays in its history.
 
 ## Using a template
 
-Create and name a note in the vault root. Open the command palette and choose **Templates: Insert template**. You can also copy a template’s contents into a new note. The desktop starter vault has seven templates. Its `Templates` folder stays local, so a plain Git clone will not include those files.
+Create and name a note in **Drafts**. Open the command palette and choose **Templates: Insert template** or copy a template’s contents into your draft. The desktop starter vault includes seven templates in its local `Templates` folder.
 
-Write below each prompt. Delete any headings you don’t need. The site and feed omit single-line prompts such as `%% What surprised me? %%` on their own lines, and skip untouched copies of the supplied templates. The source of any synced note, including comments, is public on GitHub.
+Use standalone prompt lines such as `%% What surprised me? %%` as writing cues. They stay off the site and feed. The raw source of a published note, including comments, is public on GitHub.
 
 ## Optional properties
 

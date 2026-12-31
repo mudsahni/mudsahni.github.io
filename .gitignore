@@ -2,17 +2,19 @@ node_modules/
 dist/
 .local/
 .DS_Store
-# Only the writing and its images belong in the public repository.
-/ms scratch/**
-!/ms scratch/**/
-!/ms scratch/**/*.[mM][dD]
-!/ms scratch/**/*.[pP][nN][gG]
-!/ms scratch/**/*.[jJ][pP][gG]
-!/ms scratch/**/*.[jJ][pP][eE][gG]
-!/ms scratch/**/*.[gG][iI][fF]
-!/ms scratch/**/*.[wW][eE][bB][pP]
-!/ms scratch/**/*.[aA][vV][iI][fF]
-/ms scratch/**/.*
-/ms scratch/**/.*/**
-# Obsidian's reusable templates stay on the writer's computer.
-/ms scratch/[Tt][Ee][Mm][Pp][Ll][Aa][Tt][Ee][Ss]/
+
+# Obsidian vault. Deny by default, even for notes created at the root.
+/ms scratch/*
+!/ms scratch/About.md
+!/ms scratch/Publish/
+/ms scratch/Publish/**
+!/ms scratch/Publish/**/
+!/ms scratch/Publish/**/*.[mM][dD]
+!/ms scratch/Publish/**/*.[pP][nN][gG]
+!/ms scratch/Publish/**/*.[jJ][pP][gG]
+!/ms scratch/Publish/**/*.[jJ][pP][eE][gG]
+!/ms scratch/Publish/**/*.[gG][iI][fF]
+!/ms scratch/Publish/**/*.[wW][eE][bB][pP]
+!/ms scratch/Publish/**/*.[aA][vV][iI][fF]
+/ms scratch/Publish/**/.*
+/ms scratch/Publish/**/.*/**
