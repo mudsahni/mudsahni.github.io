@@ -1,0 +1,27 @@
+<body id="top">
+  <header>
+    <h1><a href="{{base}}">ms scratch</a></h1>
+    <nav aria-label="Main">
+      <a href="{{base}}"{{home}}>Notes</a>
+      <a href="{{base}}index/"{{index}}>Index</a>
+      <a href="{{base}}about/"{{about}}>About</a>
+      <button type="button" id="mode" hidden>
+        <span class="to-dark">Dark</span>
+        <span class="to-light">Light</span>
+        <span class="visually-hidden">mode</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    {{content}}
+  </main>
+  <footer>
+    <span>© {{year}} ms scratch</span>
+    <div>{{top}}<a class="rss" href="{{base}}feed.xml" aria-label="RSS feed">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+        <circle cx="2.65" cy="13.35" r="1.7" fill="currentColor"/>
+        <path d="M2 7a7 7 0 0 1 7 7M2 1.8A12.2 12.2 0 0 1 14.2 14" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"/>
+      </svg>RSS</a></div>
+  </footer>
+</body>

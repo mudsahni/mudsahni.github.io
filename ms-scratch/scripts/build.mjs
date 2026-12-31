@@ -5,8 +5,13 @@ import { escape, readVault, render } from './notes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const web = join(root, 'web');
-const template = readFileSync(join(web, 'layout.html'), 'utf8');
-const mode = readFileSync(join(web, 'mode.js'), 'utf8');
+const read = (file) => readFileSync(join(web, file), 'utf8');
+const layout = read('layout.html');
+const mode = read('mode.js');
+const template = (file) => layout.replace('{{body}}', () => read(file).trimEnd());
+const blogPage = template('blog.html');
+const missingPage = template('404.html');
+const fill = (source, vars) => source.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key]);
 const blog = new URL('https://muditsahni.com/');
 const empty = '<p class="empty">No notes yet.</p>';
 const current = ' aria-current="page"';
@@ -49,17 +54,15 @@ export function build({
       base,
       year: new Date().getFullYear(),
       top: back ? '<a href="#top">Back to top</a>' : '',
-      canonical: escape(new URL(path, baseURL).href),
+      metadata: `<link rel="alternate" type="application/rss+xml" href="${base}feed.xml" title="ms scratch">
+  <link rel="canonical" href="${escape(new URL(path, baseURL).href)}">`,
       description: escape(description),
       title: title ? escape(title) + ' — ms scratch' : 'ms scratch',
       home: tab === 'home' ? current : '',
       index: tab === 'index' ? current : '',
       about: tab === 'about' ? current : '',
     };
-    files.set(
-      decodeURIComponent(path) + 'index.html',
-      template.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key]),
-    );
+    files.set(decodeURIComponent(path) + 'index.html', fill(blogPage, vars));
   };
   page(
     '',
@@ -108,24 +111,15 @@ export function build({
     page(doc.route, doc.title, 'note', article(doc, '../../', true) + nav, true, doc.title);
   }
   // A missing address can be many levels deep. Root all assets at the Pages base path.
-  const home = escape(baseURL.pathname);
-  const missing = {
-    title: '404 · Page not found — ms scratch',
-    mode,
-    year: new Date().getFullYear(),
-    base: home,
-    description: 'Page not found',
-    content: `<section class="missing" aria-labelledby="missing-title">
-      <p>404 · Page not found</p>
-      <h2 id="missing-title">This thought got away.</h2>
-      <a href="${home}">Back to notes</a>
-    </section>`,
-  };
   files.set(
     '404.html',
-    template
-      .replace('<link rel="canonical" href="{{canonical}}">', '<meta name="robots" content="noindex">')
-      .replace(/\{\{(\w+)\}\}/g, (_, key) => missing[key] ?? ''),
+    fill(missingPage, {
+      mode,
+      base: escape(baseURL.pathname),
+      title: '404 · Page not found',
+      description: 'Page not found',
+      metadata: '<meta name="robots" content="noindex">',
+    }),
   );
   const itemsXML = notes.slice(0, 40).map((doc) => {
     const url = escape(new URL(doc.route, baseURL).href);

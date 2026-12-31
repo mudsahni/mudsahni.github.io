@@ -109,11 +109,13 @@ test('A missing page uses site-root links even when opened at a deeply nested UR
     build({ folder, out, origin: 'https://example.org' + path });
     const missing = read('404.html');
     assert.match(missing, /404 · Page not found/);
-    assert.match(missing, /This thought got away/);
+    assert.match(missing, /<h1>404<\/h1>\s*<p>Page not found<\/p>/);
+    assert.doesNotMatch(missing, /<(header|nav|footer|button|svg)\b|This thought got away|ms scratch/);
+    assert.equal(missing.match(/<a /g).length, 1);
     assert.match(missing, /name="robots" content="noindex"/);
     assert(missing.includes('href="' + path + '">Back to notes</a>'));
     assert(missing.includes('href="' + path + 'style.css"'));
-    assert(missing.includes('href="' + path + 'feed.xml"'));
+    assert(!missing.includes('feed.xml'));
     assert(!missing.includes('{{'));
   }
 });

@@ -22,6 +22,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.getElementById('mode');
+    if (!button) return;
     button.hidden = false;
     button.addEventListener('click', () => {
       const mode = matchMedia(dark.media).matches ? 'light' : 'dark';
