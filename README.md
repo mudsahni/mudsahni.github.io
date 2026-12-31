@@ -4,7 +4,7 @@ A small, text-first blog built from a dedicated Obsidian vault on the `ms-scratc
 
 ## Writing
 
-Open `vault/` as a separate vault. Everything you sync to this repository is public, including previous versions. Keep personal notes in a different vault.
+Open `ms scratch/` as a separate vault. Everything you sync to this repository is public, including previous versions. Keep personal notes in a different vault.
 
 - Create a Markdown file anywhere in the vault. The first heading, or the filename when there is no heading, becomes the article title. A blank file stays off the site.
 - Edit `About.md` at the vault root to update About. It stays out of the index and RSS.
@@ -29,4 +29,4 @@ The Pages workflow runs on pushes to `ms-scratch`. The source in GitHub's Pages 
 
 ## Local preview
 
-Use Node.js 24. Run `npm ci --ignore-scripts`, `npm test`, `npm run build` and `python3 -m http.server 8080 --directory dist`. The build reads `vault/` and creates `dist/`. Set `SITE_URL` to the HTTPS origin for a custom domain. GitHub Pages supplies it automatically.
+Use Node.js 24. Run `npm ci --ignore-scripts`, `npm test`, `npm run build` and `python3 -m http.server 8080 --directory dist`. The build reads `ms scratch/` and creates `dist/`. Set `SITE_URL` to the HTTPS origin for a custom domain. GitHub Pages supplies it automatically.

@@ -3,14 +3,14 @@ dist/
 .local/
 .DS_Store
 # Only the writing and its images belong in the public repository.
-/vault/**
-!/vault/**/
-!/vault/**/*.md
-!/vault/**/*.png
-!/vault/**/*.jpg
-!/vault/**/*.jpeg
-!/vault/**/*.gif
-!/vault/**/*.webp
-!/vault/**/*.avif
-/vault/**/.*
-/vault/**/.*/**
+/ms scratch/**
+!/ms scratch/**/
+!/ms scratch/**/*.[mM][dD]
+!/ms scratch/**/*.[pP][nN][gG]
+!/ms scratch/**/*.[jJ][pP][gG]
+!/ms scratch/**/*.[jJ][pP][eE][gG]
+!/ms scratch/**/*.[gG][iI][fF]
+!/ms scratch/**/*.[wW][eE][bB][pP]
+!/ms scratch/**/*.[aA][vV][iI][fF]
+/ms scratch/**/.*
+/ms scratch/**/.*/**

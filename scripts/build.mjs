@@ -11,8 +11,9 @@ const empty='<p class="empty">No notes yet.</p>';
 const current=' aria-current="page"';
 const time=doc=>'<time datetime="'+doc.day+'">'+doc.published+'</time>';
 
-export function build({folder=join(root,'vault'),out=join(root,'dist'),origin='https://mudsahni.github.io/'}={}) {
+export function build({folder=join(root,'ms scratch'),out=join(root,'dist'),origin='https://mudsahni.github.io/'}={}) {
   const baseURL=new URL(origin);
+  baseURL.pathname=baseURL.pathname.replace(/\/+$/, '')+'/';
   if(!['http:','https:'].includes(baseURL.protocol)) throw Error('Expected a site URL.');
   const vault=readVault(folder);
   const {notes,about}=vault;
@@ -33,7 +34,7 @@ export function build({folder=join(root,'vault'),out=join(root,'dist'),origin='h
   const items=notes.map(doc=>'<li><a href="../'+doc.route+'">'+time(doc)+'<span>'+escape(doc.title)+'</span></a></li>');
   page('index/','Index','index','<section id="index"><h2>Index</h2>'+
     (items.length?'<ol>'+items.join('')+'</ol>':'<p>No notes yet.</p>')+'</section>',items.length>10);
-  page('about/','About','about','<section id="about"><h2>About</h2><div class="prose">'+
+  page('about/',about?.title || 'About','about','<section id="about"><h2>'+escape(about?.title || 'About')+'</h2><div class="prose">'+
     (about?render(about,vault,'../'):'')+'</div></section>');
   for (const [i,doc] of notes.entries()) {
     const link=(n,text)=>n?'<a href="../../'+n.route+'">'+text+'</a>':'';
