@@ -9,6 +9,30 @@ const md = new MarkdownIt({ html: false, linkify: true, typographer: false }).us
 export const escape = (value) => md.utils.escapeHtml(String(value));
 const image = /\.(png|jpe?g|gif|webp|avif)$/i;
 
+// The vault templates use standalone Obsidian comments as writing prompts.
+// A block rule leaves literal examples inside code fences alone.
+md.block.ruler.before(
+  'paragraph',
+  'obsidian-prompt',
+  (state, line, end, silent) => {
+    const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+    if (!/^%%(?:(?!%%).)*%%\s*$/.test(text)) return false;
+    if (!silent) state.line = line + 1;
+    return true;
+  },
+  { alt: ['paragraph'] },
+);
+
+function hasWriting(body) {
+  if (!body.includes('%%')) return Boolean(body);
+  // An untouched copy can contain headings, empty lists and an empty code block.
+  const blocks = [];
+  md.block.parse(body, md, {}, blocks);
+  return blocks.some(
+    (block, i) => block.content.trim() && blocks[i - 1]?.type !== 'heading_open',
+  );
+}
+
 export function slug(text) {
   return text
     .normalize('NFC')
@@ -23,6 +47,7 @@ function files(folder, prefix = '') {
     .sort((a, b) => a.name.localeCompare(b.name))
     .flatMap((entry) => {
       if (entry.name.startsWith('.')) return [];
+      if (!prefix && entry.isDirectory() && entry.name.toLowerCase() === 'templates') return [];
       const name = posix.join(prefix, entry.name);
       if (entry.isDirectory()) return files(folder, name);
       return entry.isFile() ? [name] : [];
@@ -91,7 +116,7 @@ export function readVault(folder) {
   const paths = files(folder);
   const markdown = paths.filter((name) => /\.md$/i.test(name)).map((name) => readNote(folder, name));
   const about = markdown.find((doc) => doc.name.toLowerCase() === 'about.md');
-  const notes = markdown.filter((note) => note !== about && note.body);
+  const notes = markdown.filter((note) => note !== about && hasWriting(note.body));
   notes.sort((a, b) => b.date - a.date || a.name.localeCompare(b.name));
   const used = new Set();
   for (const note of [...notes].sort((a, b) => a.name.localeCompare(b.name))) {

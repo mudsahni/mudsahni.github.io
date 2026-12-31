@@ -133,3 +133,25 @@ test('Pages certificate provisioning cannot change canonical links or RSS identi
     assert(read('feed.xml').includes('<link>' + url + '</link><guid>' + url + '</guid>'));
   }
 });
+
+test('Templates stay local and an unfilled copy stays out of the site and RSS', (t) => {
+  const { write, read, publish, out } = fixture(t);
+  write('Templates/Book.md', 'This example is for the writer.');
+  write('Templates/images/cover.jpg', 'template attachment');
+  write('Templates/old/broken.md', '---\ndate: bad\n---\nIgnored before parsing.');
+  write('templates/Other.md', 'Also ignored.');
+  const copy = '%% A prompt %%\n\n## Notes\n\n- \n\n## Code\n\n```\n```';
+  write('A book.md', copy);
+  assert.equal(publish(), 0);
+  assert(!existsSync(join(out, 'media/Templates')));
+  assert.doesNotMatch(read('feed.xml'), /<item>/);
+  write('A book.md', copy + '\n\nSomething I underlined.\n%% A second prompt %%');
+  assert.equal(publish(), 1);
+  for (const path of ['index.html', 'notes/a-book/index.html', 'feed.xml']) {
+    assert.match(read(path), /Something I underlined/);
+    assert.doesNotMatch(read(path), /prompt|%%|This example/);
+  }
+  write('A book.md', '%% Prompt %%\n\n```text\n%% Literal code %%\n```');
+  assert.equal(publish(), 1);
+  assert.match(read('notes/a-book/index.html'), /%% Literal code %%/);
+});
