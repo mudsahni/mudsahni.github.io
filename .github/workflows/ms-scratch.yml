@@ -1,0 +1,80 @@
+name: Publish ms scratch
+on:
+  push:
+    branches: [gh-pages]
+    paths: ['ms-scratch/**', '.github/workflows/ms-scratch.yml']
+  workflow_run:
+    workflows: ["Sync ms scratch"]
+    branches: [ms-scratch]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: publish-ms-scratch
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/gh-pages' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_branch == 'ms-scratch' &&
+         github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the approved publisher
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ms-scratch
+      - name: Read only the Markdown vault from the writing branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'ms-scratch' }}
+          path: writing
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ms scratch/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test the publisher
+        working-directory: ms-scratch
+        run: |
+          npm ci --ignore-scripts
+          npm test
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        id: pages
+      - name: Build the site
+        working-directory: ms-scratch
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          VAULT_DIR: ${{ github.workspace }}/writing/ms scratch
+        run: |
+          test -d "$VAULT_DIR" && test ! -L "$VAULT_DIR" || exit 1
+          npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ms-scratch/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deploy

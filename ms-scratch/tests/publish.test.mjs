@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { build } from '../scripts/build.mjs';
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'scratch-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const folder = join(dir, 'vault'),
+    out = join(dir, 'output');
+  function write(name, text) {
+    const path = join(folder, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+  const read = (path) => readFileSync(join(out, path), 'utf8');
+  const publish = () => build({ folder, out, origin: 'https://example.org/' });
+  write('About.md', '# About\n\nThis is a test.');
+  return { out, folder, write, read, publish };
+}
+
+test('Empty launch, editable About and a usable footer and feed', (t) => {
+  const { write, read, publish } = fixture(t);
+  assert.equal(publish(), 0);
+  const html = read('index.html');
+  assert.match(html, /No notes yet/);
+  assert.match(html, /ms scratch<\/a><\/h1>/);
+  assert.match(html, /class="rss"[\s\S]*?<svg/);
+  assert.doesNotMatch(html, /<article>|<header>\s*[^<]*<p>/);
+  assert.doesNotMatch(read('feed.xml'), /<item>/);
+  write('About.md', 'Edited **in Obsidian**.');
+  assert.equal(publish(), 0);
+  assert.match(read('about/index.html'), /Edited <strong>in Obsidian<\/strong>/);
+});
+
+test('Ordinary Markdown publishes once, edits in place and disappears when removed', (t) => {
+  const { out, folder, write, read, publish } = fixture(t);
+  write('Some idea.md', 'An ordinary paragraph.');
+  write('Blank.md', '');
+  write('.trash/Before.md', 'Hidden');
+  write('.obsidian/private.md', 'Hidden');
+  assert.equal(publish(), 1);
+  assert.match(read('index/index.html'), /notes\/some-idea\/">[\s\S]*Some idea/);
+  assert.match(read('notes/some-idea/index.html'), /An ordinary paragraph/);
+  write('Some idea.md', '# A new headline\n\nUpdated.');
+  assert.equal(publish(), 1);
+  assert.match(read('notes/some-idea/index.html'), /Updated\./);
+  assert.match(read('feed.xml'), /<title>A new headline<\/title>/);
+  assert.doesNotMatch(read('index.html'), /Hidden|An ordinary paragraph/);
+  rmSync(join(folder, 'Some idea.md'));
+  assert.equal(publish(), 0);
+  assert(!existsSync(join(out, 'notes/some-idea/index.html')));
+});
+
+test('Nested notes, aliases, pictures, code, unsafe HTML, links, RSS and dates', (t) => {
+  const { write, read, publish } = fixture(t);
+  write(
+    'folder/One.md',
+    '---\ndate: 2026-01-01\ntitle: Fish & chips\n---\n\nHello. <script>alert(1)</script>\n\n[[Two|Next]]',
+  );
+  write(
+    'Two.md',
+    '---\ndate: 2026-02-15\n---\n\n![[Photo 1.jpg|320]]\n\n[[folder/One]]\n\n`[[One]]`\n\n[About](About.md)',
+  );
+  write('assets/Photo 1.jpg', 'test');
+  assert.equal(publish(), 2);
+  const home = read('index.html');
+  assert(home.indexOf('February 15, 2026') < home.indexOf('January 1, 2026'));
+  assert.doesNotMatch(home, /<script>alert/);
+  assert.match(home, /Fish &amp; chips/);
+  assert.match(home, /<code>\[\[One\]\]<\/code>/);
+  assert.match(home, /href=".\/notes\/two\/">Next/);
+  assert.match(read('notes/two/index.html'), /src="..\/..\/media\/assets\/Photo%201.jpg"/);
+  assert.match(read('notes/two/index.html'), /href="..\/..\/about\/"/);
+  assert.match(read('feed.xml'), /https:\/\/example.org\/notes\/two\//);
+  assert.match(read('feed.xml'), /https:\/\/example.org\/media\/assets\/Photo%201.jpg/);
+});
+
+test('A bad date cannot overwrite a good build', (t) => {
+  const { write, read, publish } = fixture(t);
+  publish();
+  write('One.md', '---\ndate: 2026-02-31\n---\nText');
+  assert.throws(publish, /Invalid date/);
+  assert.match(read('index.html'), /No notes yet/);
+});
+
+test('Obsidian section links use the destination article ID and stay stable in the feed', (t) => {
+  const { write, read, publish } = fixture(t);
+  write(
+    'Books/The Odyssey.md',
+    '---\nslug: odyssey\n---\n# The Odyssey\n\n## Home again\n\nA paragraph.',
+  );
+  write(
+    'A thought.md',
+    '[[The Odyssey#Home again|Return]]\n\n[Read](Books/The%20Odyssey.md#Home%20again)',
+  );
+  assert.equal(publish(), 2);
+  const page = read('notes/a-thought/index.html');
+  assert.equal(page.split('href="../../notes/odyssey/#odyssey-home-again"').length - 1, 2);
+  assert.match(read('notes/odyssey/index.html'), /id="odyssey-home-again"/);
+  assert.match(read('feed.xml'), /https:\/\/example.org\/notes\/odyssey\/#odyssey-home-again/);
+});
