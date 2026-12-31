@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: ms-scratch
-      - name: Read only the Markdown vault from the writing branch
+      - name: Read only Publish and the About page from the writing branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || 'ms-scratch' }}
@@ -43,7 +43,8 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /ms scratch/
+            /ms scratch/About.md
+            /ms scratch/Publish/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

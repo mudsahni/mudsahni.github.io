@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { renameSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { build } from '../scripts/build.mjs';
@@ -11,15 +11,16 @@ function fixture(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const folder = join(dir, 'vault'),
     out = join(dir, 'output');
-  function write(name, text) {
+  function writeVault(name, text) {
     const path = join(folder, name);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
   }
+  const write = (name, text) => writeVault(name === 'About.md' ? name : 'Publish/' + name, text);
   const read = (path) => readFileSync(join(out, path), 'utf8');
   const publish = () => build({ folder, out, origin: 'https://example.org/' });
   write('About.md', '# About\n\nThis is a test.');
-  return { out, folder, write, read, publish };
+  return { out, folder, write, writeVault, read, publish };
 }
 
 test('Empty launch, editable About and a usable footer and feed', (t) => {
@@ -50,7 +51,7 @@ test('Ordinary Markdown publishes once, edits in place and disappears when remov
   assert.match(read('notes/some-idea/index.html'), /Updated\./);
   assert.match(read('feed.xml'), /<title>A new headline<\/title>/);
   assert.doesNotMatch(read('index.html'), /Hidden|An ordinary paragraph/);
-  rmSync(join(folder, 'Some idea.md'));
+  rmSync(join(folder, 'Publish/Some idea.md'));
   assert.equal(publish(), 0);
   assert(!existsSync(join(out, 'notes/some-idea/index.html')));
 });
@@ -135,11 +136,11 @@ test('Pages certificate provisioning cannot change canonical links or RSS identi
 });
 
 test('Templates stay local and an unfilled copy stays out of the site and RSS', (t) => {
-  const { write, read, publish, out } = fixture(t);
-  write('Templates/Book.md', 'This example is for the writer.');
-  write('Templates/images/cover.jpg', 'template attachment');
-  write('Templates/old/broken.md', '---\ndate: bad\n---\nIgnored before parsing.');
-  write('templates/Other.md', 'Also ignored.');
+  const { write, writeVault, read, publish, out } = fixture(t);
+  writeVault('Templates/Book.md', 'This example is for the writer.');
+  writeVault('Templates/images/cover.jpg', 'template attachment');
+  writeVault('Templates/old/broken.md', '---\ndate: bad\n---\nIgnored before parsing.');
+  writeVault('templates/Other.md', 'Also ignored.');
   const copy = '%% A prompt %%\n\n## Notes\n\n- \n\n## Code\n\n```\n```';
   write('A book.md', copy);
   assert.equal(publish(), 0);
@@ -149,9 +150,48 @@ test('Templates stay local and an unfilled copy stays out of the site and RSS', 
   assert.equal(publish(), 1);
   for (const path of ['index.html', 'notes/a-book/index.html', 'feed.xml']) {
     assert.match(read(path), /Something I underlined/);
-    assert.doesNotMatch(read(path), /prompt|%%|This example/);
+    assert.doesNotMatch(read(path), /prompt|%%|This example|>Notes<\/h3>|<li><\/li>|<pre><code><\/code>/);
   }
   write('A book.md', '%% Prompt %%\n\n```text\n%% Literal code %%\n```');
   assert.equal(publish(), 1);
   assert.match(read('notes/a-book/index.html'), /%% Literal code %%/);
+});
+
+test('Only filled sections of a template are shown, including their parent headings', (t) => {
+  const { write, read, publish } = fixture(t);
+  write('Cake.md', '%% Prompt %%\n\n## Ingredients\n\n- \n\n## Method\n\n### Mix\n\n1. Stir.\n\n## Next time\n\n%% Prompt %%');
+  assert.equal(publish(), 1);
+  const page = read('notes/cake/index.html');
+  assert.match(page, />Method<\/h3>/);
+  assert.match(page, />Mix<\/h4>/);
+  assert.match(page, /<li>Stir\.<\/li>/);
+  assert.doesNotMatch(page, /Ingredients|Next time|Prompt/);
+});
+
+test('Only Publish and root About can reach the site. Moving a note back removes it.', (t) => {
+  const { folder, out, writeVault, write, read, publish } = fixture(t);
+  for (const path of ['Loose.md', 'Drafts/Private.md', 'Drafts/sub/Broken.md', 'Other/One.md']) {
+    writeVault(path, '---\ndate: invalid\n---\nNever publish');
+  }
+  writeVault('root.png', 'private');
+  writeVault('Drafts/assets/hidden.jpg', 'private');
+  writeVault('Drafts/Idea.md', 'A public line.\n\n![[Publish/photos/Sky.png]]');
+  assert.equal(publish(), 0);
+  assert(!existsSync(join(out, 'media')));
+  assert.doesNotMatch(read('feed.xml'), /Never publish|A public line/);
+  write('photos/Sky.png', 'picture');
+  write('More.md', '[[Publish/Idea|Read the idea]]');
+  const draft = join(folder, 'Drafts/Idea.md');
+  const live = join(folder, 'Publish/Idea.md');
+  renameSync(draft, live);
+  assert.equal(publish(), 2);
+  assert.match(read('notes/idea/index.html'), /media\/photos\/Sky.png/);
+  assert.equal(read('media/photos/Sky.png'), 'picture');
+  assert.match(read('notes/more/index.html'), /notes\/idea\/">Read the idea/);
+  assert(!existsSync(join(out, 'media/root.png')));
+  assert(!existsSync(join(out, 'media/Drafts')));
+  renameSync(live, draft);
+  assert.equal(publish(), 1);
+  assert(!existsSync(join(out, 'notes/idea')));
+  assert.doesNotMatch(read('feed.xml'), /A public line/);
 });

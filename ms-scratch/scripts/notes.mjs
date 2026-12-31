@@ -7,6 +7,7 @@ import { parse } from 'yaml';
 
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false }).use(footnote);
 export const escape = (value) => md.utils.escapeHtml(String(value));
+const relativeName = (name) => name.replace(/^Publish\//, '');
 const image = /\.(png|jpe?g|gif|webp|avif)$/i;
 
 // The vault templates use standalone Obsidian comments as writing prompts.
@@ -17,20 +18,48 @@ md.block.ruler.before(
   (state, line, end, silent) => {
     const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
     if (!/^%%(?:(?!%%).)*%%\s*$/.test(text)) return false;
-    if (!silent) state.line = line + 1;
+    if (!silent) {
+      state.env.hasPrompts = true;
+      state.line = line + 1;
+    }
     return true;
   },
   { alt: ['paragraph'] },
 );
 
-function hasWriting(body) {
-  if (!body.includes('%%')) return Boolean(body);
-  // An untouched copy can contain headings, empty lists and an empty code block.
+function omitEmptySections(body) {
+  if (!body.includes('%%')) return body;
+  const tokens = [];
+  const env = {};
+  md.block.parse(body, md, env, tokens);
+  if (!env.hasPrompts) return body;
+
+  // Group each top-level block with its contents, including nested list items.
   const blocks = [];
-  md.block.parse(body, md, {}, blocks);
-  return blocks.some(
-    (block, i) => block.content.trim() && blocks[i - 1]?.type !== 'heading_open',
-  );
+  for (const token of tokens) {
+    if (token.level === 0 && token.map) {
+      const depth = token.type === 'heading_open' ? Number(token.tag[1]) : 0;
+      blocks.push({ range: token.map, depth, filled: token.type === 'hr' });
+    }
+    if (blocks.length && token.content.trim()) blocks.at(-1).filled = true;
+  }
+
+  // Keep a heading only once its section or a subsection has real writing.
+  const lines = body.split('\n');
+  const pending = [];
+  let written = false;
+  const omit = (block) => lines.fill('', ...block.range);
+  for (const block of blocks) {
+    if (block.depth) {
+      while (pending.at(-1)?.depth >= block.depth) omit(pending.pop());
+      pending.push(block);
+    } else if (block.filled) {
+      written = true;
+      pending.length = 0;
+    } else omit(block);
+  }
+  pending.forEach(omit);
+  return written ? lines.join('\n').trim() : '';
 }
 
 export function slug(text) {
@@ -47,7 +76,12 @@ function files(folder, prefix = '') {
     .sort((a, b) => a.name.localeCompare(b.name))
     .flatMap((entry) => {
       if (entry.name.startsWith('.')) return [];
-      if (!prefix && entry.isDirectory() && entry.name.toLowerCase() === 'templates') return [];
+      // Check this at the boundary, before parsing or copying vault files.
+      if (!prefix) {
+        const isAbout = entry.isFile() && entry.name === 'About.md';
+        const isPublic = entry.isDirectory() && entry.name === 'Publish';
+        if (!isAbout && !isPublic) return [];
+      }
       const name = posix.join(prefix, entry.name);
       if (entry.isDirectory()) return files(folder, name);
       return entry.isFile() ? [name] : [];
@@ -108,15 +142,15 @@ function readNote(folder, name) {
     timeZone: 'Asia/Kolkata',
     dateStyle: 'long',
   }).format(dt);
-  const id = slug(String(fields.slug || name.slice(0, -3))) || 'note';
-  return { name, title, body, id, date: dt, day, published };
+  const id = slug(String(fields.slug || relativeName(name).slice(0, -3))) || 'note';
+  return { name, title, body: omitEmptySections(body), id, date: dt, day, published };
 }
 
 export function readVault(folder) {
   const paths = files(folder);
   const markdown = paths.filter((name) => /\.md$/i.test(name)).map((name) => readNote(folder, name));
-  const about = markdown.find((doc) => doc.name.toLowerCase() === 'about.md');
-  const notes = markdown.filter((note) => note !== about && hasWriting(note.body));
+  const about = markdown.find((doc) => doc.name === 'About.md');
+  const notes = markdown.filter((note) => note !== about && note.body);
   notes.sort((a, b) => b.date - a.date || a.name.localeCompare(b.name));
   const used = new Set();
   for (const note of [...notes].sort((a, b) => a.name.localeCompare(b.name))) {
@@ -128,7 +162,7 @@ export function readVault(folder) {
     note.route = 'notes/' + encodeURIComponent(id) + '/';
   }
   if (about) about.route = 'about/';
-  const media = paths.filter((path) => image.test(path));
+  const media = paths.filter((path) => image.test(path)).map(relativeName);
   const docs = [about, ...notes].filter(Boolean);
   const links = new Map();
   const add = (key, value) => {
@@ -140,6 +174,8 @@ export function readVault(folder) {
     for (const key of [
       doc.name,
       doc.name.slice(0, -3),
+      relativeName(doc.name),
+      relativeName(doc.name).slice(0, -3),
       basename(doc.name),
       basename(doc.name).slice(0, -3),
       doc.title,
@@ -148,6 +184,7 @@ export function readVault(folder) {
   }
   for (const path of media) {
     const url = 'media/' + path.split('/').map(encodeURIComponent).join('/');
+    add('Publish/' + path, url);
     add(path, url);
     add(basename(path), url);
   }

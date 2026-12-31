@@ -168,7 +168,7 @@ export function build({
   for (const path of vault.media) {
     const dest = join(out, 'media', path);
     mkdirSync(dirname(dest), { recursive: true });
-    cpSync(join(folder, path), dest);
+    cpSync(join(folder, 'Publish', path), dest);
   }
   writeFileSync(join(out, '.nojekyll'), '');
   return notes.length;
