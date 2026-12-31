@@ -107,6 +107,22 @@ test('An essay stops at its opening paragraph on the homepage only', (t) => {
   assert.doesNotMatch(read('index/index.html'), /raining|Read more/);
 });
 
+test('Article hierarchy and smart quotes are for readers, with literal code and RSS', (t) => {
+  const { write, read, publish } = fixture(t);
+  write('Time.md', `# It's "time" <now>\n\nWhat's "time".... -- really?\n\n## Code\n\n\`'x'\``);
+  publish();
+  const page = read('notes/time/index.html');
+  assert.equal(page.match(/<h1\b/g).length, 1);
+  assert.match(page, /<h1>It’s “time” &lt;now&gt;<\/h1>/);
+  assert.match(page, /<h2 id="time-code">Code<\/h2>/);
+  assert.match(page, /<code>'x'<\/code>/);
+  for (const html of [page, read('index.html')]) {
+    assert(html.includes('What’s “time”.... -- really?'));
+  }
+  assert(read('index/index.html').includes('It’s “time” &lt;now&gt;'));
+  assert(read('feed.xml').includes("What's &amp;quot;time&amp;quot;.... -- really?"));
+});
+
 test('Long opening paragraphs stop on a whole word, even inside Markdown', (t) => {
   const { write, read, publish } = fixture(t);
   const prefix = 'A & B < C. ' + 'light '.repeat(30);
@@ -209,7 +225,7 @@ test('Templates stay local and an unfilled copy stays out of the site and RSS', 
     assert.match(read(path), /Something I underlined/);
     assert.doesNotMatch(
       read(path),
-      /prompt|%%|This example|>Notes<\/h3>|<li><\/li>|<pre><code><\/code>/,
+      /prompt|%%|This example|>Notes<\/h[23]>|<li><\/li>|<pre><code><\/code>/,
     );
   }
   write('A book.md', '%% Prompt %%\n\n```text\n%% Literal code %%\n```');
@@ -225,8 +241,8 @@ test('Only filled sections of a template are shown, including their parent headi
   );
   assert.equal(publish(), 1);
   const page = read('notes/cake/index.html');
-  assert.match(page, />Method<\/h3>/);
-  assert.match(page, />Mix<\/h4>/);
+  assert.match(page, />Method<\/h2>/);
+  assert.match(page, />Mix<\/h3>/);
   assert.match(page, /<li>Stir\.<\/li>/);
   assert.doesNotMatch(page, /Ingredients|Next time|Prompt/);
 });

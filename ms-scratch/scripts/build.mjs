@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { escape, preview, readVault, render } from './notes.mjs';
+import { escape, headline, preview, readVault, render } from './notes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const web = join(root, 'web');
@@ -38,16 +38,16 @@ export function build({
   const excerpt = (doc, base) => {
     const { html, more } = preview(doc, vault, base);
     const link = more
-      ? `<a class="more" href="${base}${doc.route}" aria-label="Read more of ${escape(doc.title)}">Read more <span aria-hidden="true">→</span></a>`
+      ? `<a class="more" href="${base}${doc.route}" aria-label="Read more of ${headline(doc.title)}">Read more <span aria-hidden="true">→</span></a>`
       : '';
     return '<p>' + [html, link].filter(Boolean).join(' ') + '</p>';
   };
   const article = (doc, base, solo = false) =>
     '<article><div>' +
     time(doc) +
-    '<h2>' +
-    (solo ? escape(doc.title) : '<a href="' + base + doc.route + '">' + escape(doc.title) + '</a>') +
-    '</h2>' +
+    (solo
+      ? `<h1>${headline(doc.title)}</h1>`
+      : `<h2><a href="${base}${doc.route}">${headline(doc.title)}</a></h2>`) +
     '<div class="prose">' +
     (solo ? render(doc, vault, base) : excerpt(doc, base)) +
     '</div></div></article>';
@@ -64,6 +64,8 @@ export function build({
     const vars = {
       content,
       base,
+      page: tab,
+      brandTag: tab === 'note' ? 'div' : 'h1',
       year: new Date().getFullYear(),
       top: back ? '<a href="#top">Back to top</a>' : '',
       metadata: `<link rel="alternate" type="application/rss+xml" href="${base}feed.xml" title="ms scratch">
@@ -90,7 +92,7 @@ export function build({
       '">' +
       time(doc) +
       '<span>' +
-      escape(doc.title) +
+      headline(doc.title) +
       '</span></a></li>',
   );
   page(
@@ -107,7 +109,7 @@ export function build({
     about?.title || 'About',
     'about',
     '<section id="about"><h2>' +
-      escape(about?.title || 'About') +
+      headline(about?.title || 'About') +
       '</h2><div class="prose">' +
       (about ? render(about, vault, '../') : '') +
       '</div></section>',

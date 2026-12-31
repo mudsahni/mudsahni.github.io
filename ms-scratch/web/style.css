@@ -1,6 +1,8 @@
 @font-face { font-family: Bricolage; font-weight: 605; src: url(fonts/bricolage.woff) format("woff"); font-display: swap }
 @font-face { font-family: Onest; font-weight: 370 600; src: url(fonts/onest.woff) format("woff"); font-display: swap }
 @font-face { font-family: DM; src: url(fonts/code.woff) format("woff"); font-display: swap }
+@font-face { font-family: "Source Serif 4"; font-weight: 350 700; src: url(fonts/sourceserif4.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Source Serif 4"; font-weight: 350 700; font-style: italic; src: url(fonts/sourceserif4-it.woff2) format("woff2"); font-display: swap }
 
 /* Sand */
 :root {
@@ -11,26 +13,27 @@
   --rule: #e0dbce;
   --accent: #a43f1d;
   --dates: #944d33;
-  --measure: 666px;
+  --measure: 628px;
+  --sans: Onest, Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
   --mono: DM, monospace;
   --name: 605 56px/1.04 Bricolage, Arial, sans-serif;
-  --title: 535 29px/1.23 Onest, Arial, sans-serif;
-  --copy: 400 18px/1.62 Onest, Arial, sans-serif;
-  --nav: 475 15px/1.45 Onest, Arial, sans-serif;
+  --title: 525 30px/1.23 var(--sans);
+  --copy: 400 18px/1.65 var(--sans);
+  --nav: 475 15px/1.45 var(--sans);
   --date: 400 13px/1.4 var(--mono);
   --name-spacing: -.027em;
-  --title-spacing: -.032em;
+  --title-spacing: -.025em;
   --phone-name: 44px;
   --phone-title: 25px;
   --phone-copy: 17px;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-html { background: var(--paper); color: var(--text); -webkit-font-smoothing: antialiased }
+html { background: var(--paper); color: var(--text); -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased }
 body {
   font: var(--copy);
-  letter-spacing: -.008em;
-  width: min(var(--measure), 87%);
+  width: min(var(--measure), 100% - 64px);
   margin: auto;
   padding: 63px 0 32px;
 }
@@ -42,14 +45,14 @@ a:hover { text-decoration: underline; text-decoration-thickness: 1px }
 main:focus { outline: none }
 header, nav, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between }
 header { padding-bottom: 32px; gap: 12px; border-bottom: 1px solid var(--rule) }
-h1 {
+.brand, .missing h1 {
   font: var(--name);
   color: var(--ink);
   letter-spacing: var(--name-spacing);
   word-spacing: .035em;
 }
-h1 a, h2 a { color: inherit }
-h1 a:hover { text-decoration: none }
+.brand a, h2 a { color: inherit }
+.brand a:hover { text-decoration: none }
 nav, footer { font: var(--nav); gap: 23px }
 nav a, footer a { padding: 11px 0 }
 nav a { color: var(--muted) }
@@ -108,11 +111,11 @@ article {
   border-bottom: 1px solid var(--rule);
 }
 time { color: var(--dates, var(--muted)); display: block; font: var(--date); letter-spacing: 0; font-variant-numeric: tabular-nums }
-h2 { font: var(--title); letter-spacing: var(--title-spacing); color: var(--ink); margin-bottom: 13px; text-wrap: balance }
+article time { margin-bottom: 12px }
+h2 { font: var(--title); letter-spacing: var(--title-spacing); color: var(--ink); margin-bottom: 16px; text-wrap: balance }
 h2 a:hover { text-decoration: none }
 code { font: 400 .85em/1 var(--mono); letter-spacing: -.035em }
 p { text-wrap: pretty }
-p + p { margin-top: .68em }
 article div, #index span, #about { overflow-wrap: anywhere }
 footer {
   gap: 12px;
@@ -160,20 +163,34 @@ footer a:hover { color: var(--accent) }
   border-bottom: 1px solid var(--rule);
 }
 .pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; font: var(--nav); padding: 16px 0; border-bottom: 1px solid var(--rule) }
-.prose { min-width: 0; overflow-wrap: anywhere }
+.prose {
+  min-width: 0;
+  font: 400 1.1875rem/1.7 var(--serif);
+  font-kerning: normal;
+  overflow-wrap: anywhere;
+  --paragraph-gap: 1.24em;
+}
+[data-page="home"] .prose > p { text-wrap: balance }
 .prose > * { margin: 0 }
-.prose > * + * { margin-top: .8em }
-.prose > :is(h3,h4,h5,h6) { margin-top: 1.6em; color: var(--ink); line-height: 1.3; letter-spacing: -.015em }
-.prose > :is(h3,h4,h5,h6):first-child { margin-top: 0 }
-.prose > :is(h3,h4,h5,h6) + * { margin-top: .5em }
-.prose h3 { font-weight: 570; font-size: 1.18em }
-.prose > p + p { margin-top: .68em }
+.prose > * + * { margin-top: var(--paragraph-gap) }
+.prose :is(h2,h3,h4,h5,h6) {
+  font: 560 1em/1.3 var(--sans);
+  letter-spacing: -.015em;
+  color: var(--ink);
+  text-wrap: balance;
+  margin-block: 1.8em 0;
+}
+.prose h2 { font-size: 1.32em }
+.prose h3 { font-size: 1.15em }
+.prose :is(h2,h3,h4,h5,h6):first-child { margin-top: 0 }
+.prose :is(h2,h3,h4,h5,h6) + * { margin-top: .65em }
 .prose a { text-decoration: underline; text-decoration-thickness: 1px }
 .prose .more { font: var(--nav); white-space: nowrap; text-decoration: none; margin-inline-start: .2em }
 .prose .more:hover { text-decoration: underline }
 .prose a:hover { color: var(--ink) }
 .prose :is(ul, ol) { padding-left: 1.4em }
-.prose li + li { margin-top: .22em }
+.prose li + li, .prose li > p + p { margin-top: .38em }
+.prose :is(ol,ul) :is(ol,ul) { margin-block: .38em 0 }
 .prose :is(img,video) { display: block; max-width: 100%; height: auto; margin: .8em 0 }
 .prose mark { color: var(--ink); background: color-mix(in srgb, #e5aa31 28%, var(--paper)) }
 .prose pre, .prose table, .prose .katex-block { display: block; max-width: 100%; overflow-x: auto }
@@ -182,13 +199,14 @@ footer a:hover { color: var(--accent) }
   border-radius: 4px;
 }
 .prose :not(pre) > code { padding: .12em .3em }
-.prose pre { padding: .85em 1em; tab-size: 2; line-height: 1.42 }
+.prose pre { padding: .85em 1em; tab-size: 2; line-height: 1.5 }
 .prose pre code { font-size: .82em; letter-spacing: -.02em }
 .prose :is(.hljs-keyword, .hljs-literal, .hljs-number, .hljs-built_in) { color: var(--accent) }
 .prose .hljs-string { color: color-mix(in srgb, var(--ink) 58%, #00886d) }
 .prose .hljs-comment { color: var(--muted); font-style: italic }
 .prose :is(blockquote, .callout) { padding-left: 1em; border-left: 2px solid var(--dates) }
 .prose blockquote { color: var(--muted) }
+.prose blockquote > * + * { margin-top: .85em }
 .prose .callout-title { font-weight: 590; color: var(--dates) }
 .prose .callout > * { margin-block: 0 }
 .prose .callout > * + * { margin-top: .35em }
@@ -227,7 +245,7 @@ footer a:hover { color: var(--accent) }
 .prose :is(th,td):first-child { padding-left: 0 }
 .prose :is(th,td):last-child { padding-right: 0 }
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: 1.75em 0 }
-.prose .footnotes { font-size: .86em }
+.prose .footnotes { font-size: .88em; line-height: 1.55 }
 .prose .footnote-ref { font: 400 .7em/1 var(--mono) }
 .prose .footnote-ref a, .prose .footnote-backref { text-decoration: none }
 .prose .footnote-backref { font-size: .9em; margin-left: .3em }
@@ -236,7 +254,6 @@ footer a:hover { color: var(--accent) }
 #about .prose { padding-top: 2px }
 
 #index, #about { padding: 36px 0 41px; border-bottom: 1px solid var(--rule) }
-#about p { max-width: 640px }
 #index ol { list-style: none; margin-top: 18px }
 #index li + li { border-top: 1px solid var(--rule) }
 #index a {
@@ -256,9 +273,9 @@ footer a:hover { color: var(--accent) }
   article { column-gap: 16px; padding: 33px 0 36px }
 }
 @media (max-width: 760px) {
-  body { width: min(88%, 628px); padding-top: 41px }
+  body { padding-top: 41px }
   header { padding-bottom: 26px }
-  h1 { font-size: var(--phone-name) }
+  .brand { font-size: var(--phone-name) }
   nav { gap: 18px }
   article { grid-template-columns: minmax(0, 1fr) }
   #index, #about { padding: 30px 0 35px }
@@ -270,7 +287,7 @@ footer a:hover { color: var(--accent) }
   nav a { padding-block: 12px }
   article { padding: 29px 0 32px; row-gap: 9px }
   time { font-size: 12px }
-  h2 { font-size: var(--phone-title); margin-bottom: 11px }
+  h2 { font-size: var(--phone-title); margin-bottom: 14px }
   footer { padding-top: 8px; gap: 10px }
   .empty { padding: 34px 0 36px }
   #index ol { margin-top: 10px }
@@ -279,19 +296,43 @@ footer a:hover { color: var(--accent) }
 }
 @media (max-width: 360px) {
   body { width: calc(100% - 34px) }
-  h1 { font-size: calc(var(--phone-name) - 4px) }
+  .brand { font-size: calc(var(--phone-name) - 4px) }
   h2 { font-size: calc(var(--phone-title) - 1px) }
   footer { font-size: 12px }
   footer div { gap: 14px }
   .pager { font-size: 13px; gap: 12px }
+}
+/* On a reading page, give the headline priority over the masthead. */
+[data-page="note"] { padding-top: 42px }
+[data-page="note"] header { padding-bottom: 24px }
+[data-page="note"] .brand { font-size: 37px }
+[data-page="note"] article { padding: 43px 0 48px }
+[data-page="note"] time { margin-bottom: 13px }
+article h1 {
+  font: 515 clamp(1.5rem, .5rem + 5.3vw, 2.5rem)/1.18 var(--sans);
+  color: var(--ink);
+  letter-spacing: -.029em;
+  text-wrap: balance;
+  margin-bottom: 28px;
+}
+@media (max-width: 620px) {
+  [data-page="note"] { padding-top: 24px }
+  [data-page="note"] header { gap: 5px; padding-bottom: 6px }
+  [data-page="note"] .brand { font-size: 32px }
+  [data-page="note"] article { padding: 32px 0 38px }
+  [data-page="note"] time { margin-bottom: 11px }
+  article h1 { margin-bottom: 24px }
+  .prose { font-size: 1.125rem; line-height: 1.67; --paragraph-gap: 1.15em }
 }
 @media print {
   :root:root { --ink: black; --paper: white; --text: black; --muted: #333; --accent: black; --dates: #333; --rule: #aaa }
   body { width: 100%; font-size: 12pt; padding: 0 }
   header { padding-bottom: 20pt }
   nav, footer, aside, .pager { display: none !important }
-  article { break-inside: avoid; padding: 20pt 0 }
+  [data-page="note"] { padding: 0 }
+  .prose { font-size: 12pt; line-height: 1.5 }
+  [data-page="home"] article { break-inside: avoid; padding: 20pt 0 }
+  article h1, .prose :is(h2,h3,h4,h5,h6) { break-after: avoid }
+  p { widows: 3; orphans: 3 }
   a { color: inherit }
 }
-
-article time { margin-bottom: 10px }

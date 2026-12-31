@@ -9,33 +9,51 @@ import { tasklist } from '@mdit/plugin-tasklist';
 import hljs from 'highlight.js/lib/common';
 import { parse } from 'yaml';
 
-const md = new MarkdownIt({
-  html: false,
-  linkify: true,
-  highlight(code, language) {
-    // Unknown languages and plain fences use MarkdownIt's standard escaped output.
-    if (!language || !hljs.getLanguage(language)) return '';
-    return hljs.highlight(code, { language, ignoreIllegals: true }).value;
-  },
-})
-  .use(footnote)
-  .use(mark)
-  .use(tasklist, { disabled: true })
-  .use(katex, { output: 'mathml', trust: false, maxSize: 16, maxExpand: 500, throwOnError: false });
+function markdown(typographer) {
+  const parser = new MarkdownIt({
+    html: false,
+    linkify: true,
+    typographer,
+    highlight(code, language) {
+      // Unknown languages and plain fences use MarkdownIt's standard escaped output.
+      if (!language || !hljs.getLanguage(language)) return '';
+      return hljs.highlight(code, { language, ignoreIllegals: true }).value;
+    },
+  })
+    .disable('replacements') // Curly quotes, without changing dashes, ellipses or symbols.
+    .use(footnote)
+    .use(mark)
+    .use(tasklist, { disabled: true })
+    .use(katex, { output: 'mathml', trust: false, maxSize: 16, maxExpand: 500, throwOnError: false });
+  parser.renderer.rules.footnote_anchor = footnoteAnchor;
+  parser.renderer.rules.callout_title = calloutTitle;
+  parser.renderer.rules.wiki = wiki;
+  parser.block.ruler.before('paragraph', 'obsidian-prompt', promptBlock, { alt: ['paragraph'] });
+  parser.inline.ruler.before('link', 'wikilink', wikiLink);
+  parser.core.ruler.before('inline', 'callouts', callouts);
+  parser.core.ruler.after('inline', 'note-links', noteLinks);
+  return parser;
+}
+
+const md = markdown(true);
+const feed = markdown(false);
+// Titles are plain text. Only enable typesetting and HTML escaping.
+const titles = new MarkdownIt('zero', { typographer: true }).enable('smartquotes');
+export const headline = (value) => titles.renderInline(value);
 export const escape = (value) => md.utils.escapeHtml(String(value));
 const relativeName = (name) => name.replace(/^Publish\//, '');
 const image = /\.(png|jpe?g|gif|webp|avif)$/i;
 
-md.renderer.rules.footnote_anchor = (tokens, i, options, env, renderer) => {
+function footnoteAnchor(tokens, i, options, env, renderer) {
   const name = renderer.rules.footnote_anchor_name(tokens, i, options, env, renderer);
   const again = tokens[i].meta.subId;
   const id = name + (again ? ':' + again : '');
   return ` <a href="#fnref${escape(id)}" class="footnote-backref" aria-label="Back to the text">Back</a>`;
-};
+}
 
 // Obsidian callouts are ordinary blockquotes with a [!type] first line.
 // Convert only parsed quotes so code samples and literal examples stay intact.
-md.core.ruler.before('inline', 'callouts', (state) => {
+function callouts(state) {
   const { tokens } = state;
   for (let i = tokens.length - 3; i >= 0; i--) {
     const open = tokens[i];
@@ -56,28 +74,24 @@ md.core.ruler.before('inline', 'callouts', (state) => {
     first.content = first.content.slice(marker[0].length);
     tokens.splice(i + 1, first.content ? 0 : 3, title);
   }
-});
-md.renderer.rules.callout_title = (tokens, i) => {
+}
+
+function calloutTitle(tokens, i) {
   const { tag, content } = tokens[i];
   return `<${tag} class="callout-title">${escape(content)}</${tag}>\n`;
-};
+}
 
 // The vault templates use standalone Obsidian comments as writing prompts.
 // A block rule leaves literal examples inside code fences alone.
-md.block.ruler.before(
-  'paragraph',
-  'obsidian-prompt',
-  (state, line, end, silent) => {
-    const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
-    if (!/^%%(?:(?!%%).)*%%\s*$/.test(text)) return false;
-    if (!silent) {
-      state.env.hasPrompts = true;
-      state.line = line + 1;
-    }
-    return true;
-  },
-  { alt: ['paragraph'] },
-);
+function promptBlock(state, line, end, silent) {
+  const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+  if (!/^%%(?:(?!%%).)*%%\s*$/.test(text)) return false;
+  if (!silent) {
+    state.env.hasPrompts = true;
+    state.line = line + 1;
+  }
+  return true;
+}
 
 function omitEmptySections(body) {
   if (!body.includes('%%')) return body;
@@ -247,7 +261,7 @@ export function readVault(folder) {
 }
 
 // Parse Obsidian links as Markdown tokens. Leave examples in inline/fenced code alone.
-md.inline.ruler.before('link', 'wikilink', (state, silent) => {
+function wikiLink(state, silent) {
   const hit = state.src.slice(state.pos).match(/^(!?)\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/);
   if (!hit) return false;
   if (!silent) {
@@ -258,7 +272,8 @@ md.inline.ruler.before('link', 'wikilink', (state, silent) => {
   }
   state.pos += hit[0].length;
   return true;
-});
+}
+
 function targetURL(link, env) {
   if (/^[a-z][\w+.-]*:|^\/\//i.test(link)) return null;
   const hash = link.indexOf('#');
@@ -283,7 +298,7 @@ function targetURL(link, env) {
   const id = env.documentIds.get(resolved);
   return env.base + resolved + (anchor && id ? '#' + id + '-' + slug(anchor) : '');
 }
-md.renderer.rules.wiki = (tokens, i, opts, env) => {
+function wiki(tokens, i, opts, env) {
   const { target, label, embed } = tokens[i].meta;
   const url = targetURL(target, env);
   if (!url) return escape(label);
@@ -300,13 +315,16 @@ md.renderer.rules.wiki = (tokens, i, opts, env) => {
     );
   }
   return '<a href="' + escape(url) + '">' + escape(label) + '</a>';
-};
-md.core.ruler.after('inline', 'note-links', (state) => {
+}
+
+function noteLinks(state) {
   const { doc } = state.env;
   const ids = new Set();
   for (const [i, t] of state.tokens.entries()) {
     if (t.type === 'heading_open' || t.type === 'heading_close') {
-      t.tag = 'h' + Math.min(6, Math.max(3, Number(t.tag.slice(1)) + 1));
+      // The article title is h1. About and feed content follow a level-two title.
+      const offset = doc.name === 'About.md' || state.md === feed ? 1 : 0;
+      t.tag = 'h' + Math.min(6, Math.max(2, Number(t.tag.slice(1))) + offset);
       if (t.type === 'heading_open') {
         const stem = doc.id + '-' + slug(state.tokens[i + 1].content);
         let id = stem,
@@ -324,7 +342,7 @@ md.core.ruler.after('inline', 'note-links', (state) => {
       if (part.type === 'image') part.attrSet('loading', 'lazy');
     }
   }
-});
+}
 
 function context(doc, vault, base) {
   return { doc, links: vault.links, documentIds: vault.documentIds, base, docId: doc.id };
@@ -371,9 +389,10 @@ export function preview(doc, vault, base) {
 }
 
 export function render(doc, vault, base) {
-  const html = md.render(doc.body, context(doc, vault, base));
+  const env = context(doc, vault, base);
+  if (!/^https?:/.test(base)) return md.render(doc.body, env);
   // Feed readers need an absolute destination for the note and return links.
-  if (!/^https?:/.test(base)) return html;
+  const html = feed.render(doc.body, env);
   const url = escape(new URL(doc.route, base).href);
   return html.replaceAll('href="#fn', () => 'href="' + url + '#fn');
 }
