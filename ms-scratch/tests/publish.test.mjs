@@ -102,3 +102,18 @@ test('Obsidian section links use the destination article ID and stay stable in t
   assert.match(read('notes/odyssey/index.html'), /id="odyssey-home-again"/);
   assert.match(read('feed.xml'), /https:\/\/example.org\/notes\/odyssey\/#odyssey-home-again/);
 });
+
+test('A missing page uses site-root links even when opened at a deeply nested URL', (t) => {
+  const { folder, out, read } = fixture(t);
+  for (const path of ['/', '/project/']) {
+    build({ folder, out, origin: 'https://example.org' + path });
+    const missing = read('404.html');
+    assert.match(missing, /404 · Page not found/);
+    assert.match(missing, /This thought got away/);
+    assert.match(missing, /name="robots" content="noindex"/);
+    assert(missing.includes('href="' + path + '">Back to notes</a>'));
+    assert(missing.includes('href="' + path + 'style.css"'));
+    assert(missing.includes('href="' + path + 'feed.xml"'));
+    assert(!missing.includes('{{'));
+  }
+});

@@ -125,6 +125,11 @@ footer a { color: var(--muted); padding: 13px 0 }
 footer a:hover { color: var(--accent) }
 .rss { display: inline-flex; align-items: center; gap: 6px; font-weight: 485 }
 .rss svg { color: var(--accent) }
+.missing { padding: 48px 0 42px; border-bottom: 1px solid var(--rule) }
+.missing p { font: var(--date); color: var(--dates); letter-spacing: 0; margin-bottom: 12px }
+.missing h2 { margin-bottom: 10px }
+.missing a { display: inline-block; padding: 11px 0; font: var(--nav); text-decoration: underline; text-decoration-thickness: 1px }
+.missing a:hover { color: var(--ink) }
 .empty {
   padding: 48px 0 50px;
   color: var(--muted);
@@ -189,6 +194,7 @@ footer a:hover { color: var(--accent) }
   h2 { font-size: var(--phone-title); margin-bottom: 11px }
   footer { padding-top: 8px; gap: 10px }
   .empty { padding: 34px 0 36px }
+  .missing { padding: 34px 0 28px }
   #index ol { margin-top: 10px }
   #index a { display: block; font-size: var(--index-mobile, 20px); padding-block: 16px }
   #index time { margin-bottom: 6px }

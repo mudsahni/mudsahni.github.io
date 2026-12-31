@@ -104,24 +104,25 @@ export function build({
       '</div>';
     page(doc.route, doc.title, 'note', article(doc, '../../', true) + nav, true, doc.title);
   }
+  // A missing address can be many levels deep. Root all assets at the Pages base path.
+  const home = escape(baseURL.pathname);
+  const missing = {
+    title: '404 · Page not found — ms scratch',
+    mode,
+    year: new Date().getFullYear(),
+    base: home,
+    description: 'Page not found',
+    content: `<section class="missing" aria-labelledby="missing-title">
+      <p>404 · Page not found</p>
+      <h2 id="missing-title">This thought got away.</h2>
+      <a href="${home}">Back to notes</a>
+    </section>`,
+  };
   files.set(
     '404.html',
-    template.replace(
-      /\{\{(\w+)\}\}/g,
-      (_, key) =>
-        ({
-          title: 'Page not found — ms scratch',
-          mode,
-          year: new Date().getFullYear(),
-          base: escape(baseURL.pathname),
-          description: 'Page not found',
-          canonical: escape(baseURL.href),
-          content:
-            '<p class="empty">Page not found. <a href="' +
-            escape(baseURL.pathname) +
-            '">All notes</a></p>',
-        })[key] ?? '',
-    ),
+    template
+      .replace('<link rel="canonical" href="{{canonical}}">', '<meta name="robots" content="noindex">')
+      .replace(/\{\{(\w+)\}\}/g, (_, key) => missing[key] ?? ''),
   );
   const itemsXML = notes.slice(0, 40).map((doc) => {
     const url = escape(new URL(doc.route, baseURL).href);
@@ -173,5 +174,9 @@ export function build({
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log('Built ms scratch with', build({ folder: process.env.VAULT_DIR, origin: process.env.SITE_URL }), 'notes.');
+  console.log(
+    'Built ms scratch with',
+    build({ folder: process.env.VAULT_DIR, origin: process.env.SITE_URL }),
+    'notes.',
+  );
 }

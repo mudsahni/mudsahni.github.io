@@ -1,0 +1,24 @@
+name: Sync ms scratch
+on:
+  push:
+    branches: [ms-scratch]
+
+permissions:
+  contents: read
+
+jobs:
+  writing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the publishing vault
+        run: |
+          test -d "ms scratch" && test ! -L "ms scratch" || exit 1
+          if find "ms scratch" -type l -print -quit | grep -q .; then
+            echo "Links to files outside the vault are not supported."
+            exit 1
+          fi
+          echo "Public writing is ready for the Publish ms scratch workflow." >> "$GITHUB_STEP_SUMMARY"
