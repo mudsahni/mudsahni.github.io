@@ -25,8 +25,6 @@ slug: thought
 
 Obsidian Git can push changes automatically after a pause in editing. Open the vault from a checkout of this branch and set **Auto commit-and-sync interval** to two minutes, with **Auto commit-and-sync after stopping file edits** enabled. Use the **Git: Commit-and-sync** command for immediate sync. The GitHub repository and its history are public.
 
-The Pages workflow runs on pushes to `ms-scratch`. The source in GitHub's Pages settings should be **GitHub Actions**. The generator uses each file’s first commit date unless a date is specified. The resulting website consists of HTML, a stylesheet, local fonts, images and an RSS feed. The only script on the site controls light and dark mode.
+Every push to this branch runs **Sync ms scratch**. After it succeeds, **Publish ms scratch** on the approved `gh-pages` branch reads the notes, generates the articles, index and feed, and publishes them to [ms scratch](https://mudsahni.github.io/). See [Actions](https://github.com/mudsahni/mudsahni.github.io/actions) to check progress.
 
-## Local preview
-
-Use Node.js 24. Run `npm ci --ignore-scripts`, `npm test`, `npm run build` and `python3 -m http.server 8080 --directory dist`. The build reads `ms scratch/` and creates `dist/`. Set `SITE_URL` to the HTTPS origin for a custom domain. GitHub Pages supplies it automatically.
+The [publisher and local build instructions](https://github.com/mudsahni/mudsahni.github.io/tree/gh-pages/ms-scratch) live on the deployment branch. Articles use their first commit date unless a date is specified. The blog follows the reader’s light or dark setting until they choose a mode.
