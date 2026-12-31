@@ -25,6 +25,6 @@ slug: thought
 
 Obsidian Git can push changes automatically after a pause in editing. Open the vault from a checkout of this branch and set **Auto commit-and-sync interval** to two minutes, with **Auto commit-and-sync after stopping file edits** enabled. Use the **Git: Commit-and-sync** command for immediate sync. The GitHub repository and its history are public.
 
-Every push to this branch runs **Sync ms scratch**. After it succeeds, **Publish ms scratch** on the approved `gh-pages` branch reads the notes, generates the articles, index and feed, and publishes them to [ms scratch](https://mudsahni.github.io/). See [Actions](https://github.com/mudsahni/mudsahni.github.io/actions) to check progress.
+Every push to this branch runs **Sync ms scratch**. After it succeeds, **Publish ms scratch** on the approved `gh-pages` branch reads the notes, generates the articles, index and feed, and publishes them to [ms scratch](https://muditsahni.com/). See [Actions](https://github.com/mudsahni/mudsahni.github.io/actions) to check progress.
 
 The [publisher and local build instructions](https://github.com/mudsahni/mudsahni.github.io/tree/gh-pages/ms-scratch) live on the deployment branch. Articles use their first commit date unless a date is specified. The blog follows the reader’s light or dark setting until they choose a mode.
