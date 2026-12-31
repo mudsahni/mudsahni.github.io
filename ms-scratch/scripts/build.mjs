@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,10 +9,15 @@ const web = join(root, 'web');
 const read = (file) => readFileSync(join(web, file), 'utf8');
 const layout = read('layout.html');
 const mode = read('mode.js');
+const css = read('style.css');
+const cssVersion = createHash('sha256').update(css).digest('hex').slice(0, 12);
 const template = (file) => layout.replace('{{body}}', () => read(file).trimEnd());
 const blogPage = template('blog.html');
 const missingPage = template('404.html');
-const fill = (source, vars) => source.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key]);
+const fill = (source, vars) => {
+  const fields = { mode, cssVersion, ...vars };
+  return source.replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
+};
 const blog = new URL('https://muditsahni.com/');
 const empty = '<p class="empty">No notes yet.</p>';
 const current = ' aria-current="page"';
@@ -49,7 +55,6 @@ export function build({
   ) => {
     const base = path ? '../'.repeat(path.split('/').length - 1) : './';
     const vars = {
-      mode,
       content,
       base,
       year: new Date().getFullYear(),
@@ -114,7 +119,6 @@ export function build({
   files.set(
     '404.html',
     fill(missingPage, {
-      mode,
       base: escape(baseURL.pathname),
       title: '404 · Page not found',
       description: 'Page not found',
@@ -160,7 +164,7 @@ export function build({
     writeFileSync(path, body);
   }
   cpSync(join(web, 'fonts'), join(out, 'fonts'), { recursive: true });
-  cpSync(join(web, 'style.css'), join(out, 'style.css'));
+  writeFileSync(join(out, 'style.css'), css);
   for (const path of vault.media) {
     const dest = join(out, 'media', path);
     mkdirSync(dirname(dest), { recursive: true });

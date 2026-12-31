@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -114,7 +115,9 @@ test('A missing page uses site-root links even when opened at a deeply nested UR
     assert.equal(missing.match(/<a /g).length, 1);
     assert.match(missing, /name="robots" content="noindex"/);
     assert(missing.includes('href="' + path + '">Back to notes</a>'));
-    assert(missing.includes('href="' + path + 'style.css"'));
+    const version = createHash('sha256').update(read('style.css')).digest('hex').slice(0, 12);
+    assert(missing.includes('href="' + path + 'style.css?v=' + version + '"'));
+    assert(read('index.html').includes('href="./style.css?v=' + version + '"'));
     assert(!missing.includes('feed.xml'));
     assert(!missing.includes('{{'));
   }
